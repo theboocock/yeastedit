@@ -37,9 +37,9 @@ P <- local({
   normalizePath(file.path(d, "..", "..", ".."), mustWork = TRUE)
 })
 ## The package still carries relative defaults ("data/arrays/BE_array_101624.qs"),
-## and the symlink tree that satisfies them lives in pipeline/. Same reason
-## pipeline/_common.R pins the cwd.
-setwd(file.path(P, "pipeline"))
+## and the symlink tree that satisfies them lives in base_editor_manifest/build/
+## (pipeline/ until it moved there on 2026-11-11). Same reason build/_common.R pins the cwd.
+setwd(file.path(P, "base_editor_manifest", "build"))
 options(yeastedit.cache_dir = file.path(P, "yeastedit", "data", "cache"))
 
 suppressWarnings(suppressMessages({
@@ -80,7 +80,18 @@ score <- function(label, f) {
 say("scoring %s guides", format(nrow(df), big.mark = ","))
 rs1   <- score("RuleSet1",   function() crisprScore::getRuleSet1Scores(df$g30))
 rater <- score("CRISPRater", function() crisprScore::getCRISPRaterScores(df$gRNA))
-rs3   <- score("RuleSet3",   function() crisprScore::getRuleSet3Scores(df$g30, tracrRNA = "Hsu2013"))
+## RuleSet3 in chunks. crisprScore hands every sequence to one Python process, which
+## over the full 482,823 died without writing its output ("cannot open the connection",
+## 2026-11-17; a 300-guide run was fine). Each guide is scored on its own, so chunking
+## changes nothing but memory.
+RS3_CHUNK <- 50000L
+rs3   <- score("RuleSet3",   function() {
+  idx <- split(seq_len(nrow(df)), ceiling(seq_len(nrow(df)) / RS3_CHUNK))
+  do.call(rbind, lapply(seq_along(idx), function(i) {
+    say("    chunk %d/%d", i, length(idx))
+    crisprScore::getRuleSet3Scores(df$g30[idx[[i]]], tracrRNA = "Hsu2013")
+  }))
+})
 
 if (!is.null(rs1))   df$score_rs1   <- rs1$score
 if (!is.null(rs3))   df$score_rs3   <- rs3$score
@@ -88,9 +99,14 @@ if (!is.null(rater)) df$score_rater <- rater$score
 
 ## An all-NA or empty table caches and then joins as all-NA, which is how the
 ## mutfunc screens were lost on 2026-10-21. Fail instead of writing it.
+## All three or nothing. The tryCatch above once let a failed RuleSet3 through, and the
+## table was written with two of its three scores (2026-11-17); joined, that is an
+## all-NA score_rs3 column with no error anywhere.
 got <- intersect(c("score_rs1", "score_rs3", "score_rater"), names(df))
-if (nrow(df) == 0L || length(got) == 0L)
-  stop("refusing to write: no model produced a score", call. = FALSE)
+if (nrow(df) == 0L || length(got) < 3L)
+  stop("refusing to write: model(s) failed: ",
+       paste(setdiff(c("score_rs1", "score_rs3", "score_rater"), got), collapse = ", "),
+       call. = FALSE)
 for (cc in got)
   say("  %-12s %s non-NA of %s", cc, format(sum(!is.na(df[[cc]])), big.mark = ","),
       format(nrow(df), big.mark = ","))
