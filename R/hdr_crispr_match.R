@@ -18,7 +18,13 @@ suppressPackageStartupMessages({
   library(qs2)
 })
 
-CRISPR_LOOKUP_DIR <- "/media/theboocock/Data/Dropbox/Postdoc/projects/coupled_CRISPR_redesign_2026/data/crispr_tables_new/NGG/lookups/per_chrom"
+## The per-chrom lookups belong to the sibling coupled_CRISPR_redesign_2026 project, which
+## is NOT part of this package and whose location is a property of the machine. It used to
+## be one developer's absolute path, which meant the function silently returned nothing on
+## every other machine: the loop below only messages "[skip] no lookup for <chr>" when a
+## file is absent, so a missing directory looked exactly like a variant set with no hits.
+## Name the directory with YEASTEDIT_CRISPR_LOOKUPS, or pass lookup_dir= explicitly.
+CRISPR_LOOKUP_DIR <- Sys.getenv("YEASTEDIT_CRISPR_LOOKUPS", "")
 
 #' Find HDR-engineerable guides for a set of base-editor variants.
 #'
@@ -36,6 +42,14 @@ find_crispr_engineerable <- function(df,
                                      lookup_dir = CRISPR_LOOKUP_DIR,
                                      levels = c("snp", "aa_exact"),
                                      nthreads = 4L) {
+  ## Fail loudly rather than return an empty table: see the note on CRISPR_LOOKUP_DIR.
+  if (!nzchar(lookup_dir) || !dir.exists(lookup_dir))
+    stop("find_crispr_engineerable(): no CRISPR lookup directory.\n",
+         "  Set YEASTEDIT_CRISPR_LOOKUPS to the per-chrom lookup directory of the\n",
+         "  coupled_CRISPR_redesign_2026 project, or pass lookup_dir= explicitly.\n",
+         "  Looked for: ", if (nzchar(lookup_dir)) lookup_dir else "<unset>",
+         call. = FALSE)
+
   dt <- as.data.table(df)
   chrom_col <- if ("seqnames" %in% names(dt)) "seqnames"
                else if ("chr" %in% names(dt)) "chr"
