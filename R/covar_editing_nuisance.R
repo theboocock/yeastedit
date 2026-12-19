@@ -12,7 +12,7 @@
 #'
 #' Replaces the 16 consequence × tier bystander counts with a single
 #' consequence-agnostic burden, tiered by editing sensitivity (from the
-#' per-position empirical bystander correlations, R/annotation_bystander.R):
+#' per-position empirical bystander correlations, measured outside this package):
 #'   burden_high      = C count at high-sensitivity off-window positions {10,16}
 #'   burden_other     = C count at other elevated off-window positions {3,9,11,12}
 #'   burden_outer     = C count at all remaining off-window positions (the rest)
@@ -64,9 +64,10 @@ attach_tiered_burden_z <- function(d) {
 #' top of the tiered burden. It is carried so the adjusted covariate set is
 #' uniform and the caveat does not have to be made.
 #'
-#' A missing source column or cache yields a constant 0 flag with a warning
-#' rather than an error, so a caller working on a subset without off-target
-#' annotation still runs; drop constant flags before fitting.
+#' A missing `guidePAM12PMcount` column yields a constant 0 `ot_strict` with a
+#' warning, so a caller working on a subset without that annotation still runs;
+#' drop constant flags before fitting. A missing cache is an error, not a
+#' warning -- see the note below the signature for why.
 #'
 #' @param d data.frame with `guide` and `guidePAM12PMcount`.
 #' @param cache path to the cached genome-wide loose scan, a qs2 file with

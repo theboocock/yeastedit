@@ -159,7 +159,7 @@ build_guide_efficiency_flags <- function(training_df,
     all_features <- dplyr::bind_cols(all_features, features_extra_all)
   }
 
-  # Deployment predictions from the 100%-refit XGB model.
+  # Deployment predictions from the XGB model fitted on the full 90% train split.
   all_guides$lr_nonfunctional_prob  <- predict(xgb_all$model, as.matrix(all_features))
   all_guides$guide_efficiency_score <- 1 - all_guides$lr_nonfunctional_prob
 
@@ -186,7 +186,7 @@ build_guide_efficiency_flags <- function(training_df,
     threshold_scan = all_coords,
     all_guides = all_guides,
     features_all = features_all,
-    # lr_coef_df = coefficients from the 100%-refit LR (textbook). Adds
+    # lr_coef_df = coefficients from the LR fitted on the full 90% split. Adds
     # `n_nonzero_folds` (0..n_folds) — Meinshausen & Bühlmann-style
     # stability count: in how many of the 5 CV-fold LR fits was this
     # feature selected (non-zero at lambda.min)? n_nonzero_folds = n_folds

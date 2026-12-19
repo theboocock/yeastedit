@@ -1,4 +1,4 @@
-#' ABE counterpart of full_cbe_export_table.R.
+#' ABE counterpart of callset_cbe_export_table.R.
 #'
 #' Builds an annotation-rich, per-guide ABE export table analogous to
 #' \code{cbe_full_export}, so ABE callers can use the same shared

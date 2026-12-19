@@ -885,10 +885,10 @@ derive_cbe_tables_from_full <- function(full_export,
   ## class × essential × covariate interactions on raw outcome
   ## reproduces +0.5pp). cbe_df now ships with raw estimate / p /
   ## FDR / bonferroni only. For cross-class and feature-enrichment
-  ## claims that need confounder control, use
-  ## R/fit_joint_logistic.R (joint glm with class × essential ×
-  ## activity + bystander interactions on raw outcome). Archived
-  ## helpers live in R/_archive/.
+  ## claims that need confounder control, fit the joint glm (class ×
+  ## essential × activity + bystander interactions on raw outcome)
+  ## in the analysis tree. It is not in this package, and neither are
+  ## the archived helpers that went with it.
   cbe_df <- data.table::as.data.table(cbe_df)
 
   list(cbe_df = cbe_df, rguide_df = rguide_df, randomer_guide_df = randomer_guide_df, conflict_df = conflict_df)
@@ -998,7 +998,7 @@ append_randomer_rows <- function(export_tbl, randomer_rows = NULL) {
   ## noncoding tagging in normalize_full_cbe_guides(). Without this,
   ## randomers end up with CONSEQUENCE = NA in the export, and any
   ## downstream filter that expects `CONSEQUENCE %in% "randomer"`
-  ## (e.g. R/full_cbe_export_table.R:333,429) silently misses them.
+  ## (the normalize/export paths in this file) silently misses them.
   if (!"CONSEQUENCE" %in% names(randomer_rows)) {
     randomer_rows$CONSEQUENCE <- "randomer"
   } else {

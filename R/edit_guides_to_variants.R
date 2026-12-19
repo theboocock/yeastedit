@@ -20,7 +20,8 @@
 ## callset is multi-base. For prime editing and HDR the edit is an input, specified
 ## by the RT template or the donor, so there is nothing to derive and the
 ## one-guide-one-variant case needs a different entry point. The inverse question,
-## "which guide and donor could install this variant", is find_crispr_engineerable().
+## "which guide and donor could install this variant", is not answered here: the
+## coupled-CRISPR matcher that did it is no longer part of this package.
 ##
 ## Output is the variant contract yeastannot annotates: chr, pos, REF, ALT, gUID.
 

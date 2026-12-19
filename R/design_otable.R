@@ -1,4 +1,4 @@
-# Depends on: stack_fill() — available via devtools::load_all()
+# Depends on: stack_fill(), defined in R/edit_legacy_helpers.R
 
 augment_30bp <- function(x) {
   x$gstrand <- data.table::tstrsplit(x$gUID, "_")[[4]]

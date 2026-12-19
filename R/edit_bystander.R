@@ -34,7 +34,7 @@ simulate_bystander_consequences <- function(
   ## return_sims=TRUE additionally attaches the per-bystander table (with the
   ## predicted AA change) as attr(result, "sims"); default FALSE leaves the
   ## canonical per-gUID count output unchanged (used by the ESM1b-weighted
-  ## bystander-burden builder, R/bystander_esm_burden.R).
+  ## bystander-burden builder, which lives in the analysis tree, not here).
   stopifnot("gUID" %in% names(df))
   parts     <- data.table::tstrsplit(df$gUID, "_", fixed = TRUE)
   chr       <- parts[[1]]
