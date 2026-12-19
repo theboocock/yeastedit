@@ -6,8 +6,7 @@
 ## Both return the augmented table plus the names of the columns they added, so a caller
 ## can assemble a covariate list without hard-coding names.
 ##
-## Moved out of a manuscript tree in October 2026, where they had accumulated
-## tree-relative default paths. Those defaults are gone: the caller passes the cache.
+## Neither carries a tree-relative default path: the caller passes the cache.
 
 #' Attach the unified consequence-agnostic position-tiered edit-burden.
 #'
@@ -17,7 +16,7 @@
 #'   burden_high      = C count at high-sensitivity off-window positions {10,16}
 #'   burden_other     = C count at other elevated off-window positions {3,9,11,12}
 #'   burden_outer     = C count at all remaining off-window positions (the rest)
-#' This is meaningful for EVERY class including noncoding (where consequence-
+#' This is meaningful for every class including noncoding (where consequence-
 #' typed bystanders are undefined), and the two views are near-equivalent for
 #' coding. The stop-bystander term is intentionally dropped (rare, and an
 #' efficiently co-edited stop reclassifies the variant as stop_gained). z_col
@@ -25,7 +24,7 @@
 #' (marginal-rate grids) finds them.
 #' @export
 attach_tiered_burden_z <- function(d) {
-  ## OUT-OF-WINDOW editable-cytosine burden as THREE consequence-agnostic counts,
+  ## Out-of-window editable-cytosine burden as three consequence-agnostic counts,
   ## tiered by editing sensitivity: high {10,16}, other {3,9,11,12}, and the rest
   ## (outer = every remaining off-window position). Each is a plain count of
   ## editable Cs at those positions. The canonical window count (== bases.edited)
@@ -49,7 +48,7 @@ attach_tiered_burden_z <- function(d) {
 #' Attach genome-wide off-target load as two flags.
 #'
 #' Companion to `attach_tiered_burden_z`: that covers unintended editing
-#' INSIDE the targeted locus, this covers unintended editing ELSEWHERE in
+#' inside the targeted locus, this covers unintended editing elsewhere in
 #' the genome. Two stringencies, both genome-wide:
 #'   ot_strict = a perfect seed+PAM match exists at another site
 #'               (`guidePAM12PMcount` > 1)
@@ -57,7 +56,7 @@ attach_tiered_burden_z <- function(d) {
 #'               NGG/NAG PAM (`n_near_le3` > 0, from the cached scan)
 #' Left on the 0/1 scale rather than standardised, so a coefficient reads
 #' directly as the effect of having an off-target site. Names therefore do
-#' NOT take the `_z` suffix, and callers must add `flag_cols` to the
+#' not take the `_z` suffix, and callers must add `flag_cols` to the
 #' covariate list explicitly rather than relying on `_z` auto-detection.
 #'
 #' Off-target is not expected to act as a confounder: measured per class its
@@ -76,11 +75,12 @@ attach_tiered_burden_z <- function(d) {
 #'   silently misses is the exact failure documented below.
 #' @return list with `d` (augmented) and `flag_cols`.
 #' @export
-## A MISSING CACHE IS FATAL, and that is the whole point of this function's contract.
-## An earlier version warned and set ot_loose = 0. When the cache was genuinely absent
-## every covariate-adjusted fit quietly lost a term and still wrote a green result:
-## p came out 1.83e-50 where it should have been 1.64e-50, with every raw statistic
-## matching exactly, so nothing downstream looked wrong. A warning cannot carry that.
+## A missing cache is fatal, and that is the whole point of this function's contract.
+## Warning and setting ot_loose = 0 instead means that when the cache is genuinely
+## absent, every covariate-adjusted fit quietly loses a term and still writes a green
+## result: p came out 1.83e-50 where it should have been 1.64e-50, with every raw
+## statistic matching exactly, so nothing downstream looked wrong. A warning cannot
+## carry that.
 attach_offtarget_flags <- function(d, cache) {
   if (!file.exists(cache))
     stop("attach_offtarget_flags: missing off-target cache: ", cache, call. = FALSE)
@@ -90,9 +90,8 @@ attach_offtarget_flags <- function(d, cache) {
   } else {
     d$ot_strict <- as.integer(!is.na(d$guidePAM12PMcount) & d$guidePAM12PMcount > 1)
   }
-  ## The !file.exists(cache) half of this test is gone -- it is checked above now, and
-  ## fatally. A table with no `guide` column genuinely has nothing to join on, so that
-  ## case stays a warning.
+  ## A missing cache is already fatal, above. A table with no `guide` column genuinely
+  ## has nothing to join on, so that case is only a warning.
   if (!"guide" %in% names(d)) {
     warning("attach_offtarget_flags: no `guide` column to join ", cache, " on, ot_loose = 0")
     d$ot_loose <- 0L

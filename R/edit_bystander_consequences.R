@@ -4,12 +4,12 @@
 ## strand, a position relative to the PAM, an editing window -- and the output is
 ## keyed by gUID. yeastannot is borrowed only for the reference.
 ##
-## IT BELONGS IN R/, NOT tools/. The directory policy puts in tools/ the things
+## This belongs in R/, not tools/. The directory policy puts in tools/ the things
 ## that produce a feature column from a non-local model. Nothing here calls one:
 ## simulate_bystander_consequences() enumerates positions, reads bases out of
 ## BSgenome, and runs VariantAnnotation::predictCoding(). That is ordinary local
 ## computation, so it is a package function with a cache like any other derived
-## table here. (crispr_tool_scores IS a tools/ job -- it runs crisprScore's
+## table here. (crispr_tool_scores is a tools/ job -- it runs crisprScore's
 ## published models, several of them through Python.)
 
 #' Build the per-guide bystander consequence table.
@@ -20,13 +20,13 @@
 #' empirical bystander correlation analysis: `high` = {10, 16},
 #' `other` = {3, 9, 11, 12}, `outer` = the rest of the scan.
 #'
-#' IT DOES NOT READ THE CALLSET. The previous builder took its guide list from
-#' `cbe_full_export$df`, which made this look like a post-callset step even though
-#' the callset joins the result back in. There was never a real cycle:
+#' It does not read the callset. Taking the guide list from `cbe_full_export$df`
+#' would make this look like a post-callset step, even though the callset joins
+#' the result back in, and there is no real cycle to justify it:
 #' [simulate_bystander_consequences()] asserts only `"gUID" %in% names(df)` and
-#' reads nothing else, so the export was serving purely as a deduplicated list of
-#' guides. Taking them from the guide table instead lets this run in the design
-#' arm, before any callset exists.
+#' reads nothing else, so the export would be serving purely as a deduplicated
+#' list of guides. Taking them from the guide table instead lets this run in the
+#' design arm, before any callset exists.
 #'
 #' @param guides Guide table with a `gUID` column; defaults to the full array.
 #' @param reference From `yeastannot::yeast_reference()`; loaded if omitted.
@@ -41,7 +41,7 @@ build_bystander_consequences <- function(guides = NULL,
   if (is.null(guides)) guides <- load_full_guide_table()
   stopifnot("gUID" %in% names(guides))
 
-  ## TARGETING GUIDES ONLY. rguides carry gUID = NA and randomers are prefixed
+  ## Targeting guides only. rguides carry gUID = NA and randomers are prefixed
   ## rndmer_; neither sits at a real coordinate, so neither can have a bystander.
   ## Left in, tstrsplit() would split "rndmer_1016_AATC..._-" into four parts just
   ## like a real gUID and the simulation would emit edits on a chromosome named
@@ -93,7 +93,7 @@ load_bystander_consequences <- function(
 ) {
   if (!file.exists(path)) {
     if (build) return(build_bystander_consequences(path = path))
-    ## A WARNING, NOT A MESSAGE. Returning NULL drops 16 columns from the callset
+    ## A warning, not a message. Returning NULL drops 16 columns from the callset
     ## (bystander_{missense,syn,stop,noncoding}_count_{canonical,high,other,outer})
     ## while the build otherwise succeeds, so at message() level it scrolls past
     ## in a long log and the columns are simply absent with nothing to explain

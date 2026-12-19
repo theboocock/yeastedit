@@ -1,23 +1,20 @@
 #!/usr/bin/env Rscript
 ## Published CRISPR on-target scores for the full guide design.
 ##
-## THIS IS THE GENUINE tools/ CASE. The directory policy puts in tools/ anything
+## This is the genuine tools/ case. The directory policy puts in tools/ anything
 ## that produces a feature column from a non-local model, and this runs three
 ## published scoring models out of crisprScore -- RuleSet3 through Python, via
-## basilisk. Contrast edit_bystander_consequences.R, which looked like a tools/
+## basilisk. Contrast edit_bystander_consequences.R, which looks like a tools/
 ## job but only enumerates positions and calls predictCoding(), so it lives in
 ## R/ with a cache like any other derived table.
 ##
-## Ported from 2025_jan/tools/crispr_tool_scores/01_build_scores.R. Same three
-## models, same inputs, same output columns. What changed:
-##   - loads yeastedit from source instead of devtools::load_all(".")
-##   - resolves its own paths rather than assuming cwd is the data repo
-##   - --n for a smoke test, because RuleSet3 over 482,792 guides is not quick
-##   - refuses to write an empty or all-NA table (see project-empty-cache-poisoning)
+## It loads yeastedit from source and resolves its own paths rather than assuming
+## the cwd is the data repo, takes --n for a smoke test (RuleSet3 over 482,792
+## guides is not quick), and refuses to write an empty or all-NA table.
 ##
-## IT DOES NOT READ THE SCREEN. load_guide_annotation_universe() reads only the
+## It does not read the screen. load_guide_annotation_universe() reads only the
 ## array and the twist order, so this is a design-arm artifact and re-runs when
-## the GUIDE UNIVERSE changes, not when you refit. The shipped CSV carries six
+## the guide universe changes, not when you refit. The shipped CSV carries six
 ## fitness columns (statistic, estimate, good_guide, non_functional, z_score,
 ## is_rguide) that are residue from an older version of this script, before the
 ## transmute() below narrowed it. Nothing reads them: the only consumer,
@@ -37,8 +34,8 @@ P <- local({
   normalizePath(file.path(d, "..", "..", ".."), mustWork = TRUE)
 })
 ## The package still carries relative defaults ("data/arrays/BE_array_101624.qs"),
-## and the symlink tree that satisfies them lives in base_editor_manifest/build/
-## (pipeline/ until it moved there on 2026-11-11). Same reason build/_common.R pins the cwd.
+## and the symlink tree that satisfies them lives in base_editor_manifest/build/.
+## Same reason build/_common.R pins the cwd.
 setwd(file.path(P, "base_editor_manifest", "build"))
 options(yeastedit.cache_dir = file.path(P, "yeastedit", "data", "cache"))
 

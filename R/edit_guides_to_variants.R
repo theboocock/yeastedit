@@ -1,23 +1,23 @@
 ## Guides -> variants, for window-chemistry editors.
 ##
-## THE POINT. Until now the mapping "this guide installs this variant" was read
-## out of the array design object (`c.edits` / `nc.edits` in BE_array_101624.qs,
-## 139 MB) rather than computed. That made the array an input to everything, made
-## ABE a parallel branch of the same blob, and meant nothing ever checked that the
-## recorded edits agree with what the chemistry would actually produce. The code to
-## derive them has been sitting in edit_bystander.R the whole time; it was just
-## being called with the complement of the window.
+## Why this exists. The mapping "this guide installs this variant" can be read
+## straight out of the array design object (`c.edits` / `nc.edits` in
+## BE_array_101624.qs, 139 MB) instead of computed. Doing that makes the array an
+## input to everything, makes ABE a parallel branch of the same blob, and means
+## nothing ever checks that the recorded edits agree with what the chemistry would
+## actually produce. Deriving them costs little: the same position walk is already
+## in edit_bystander.R, over the complement of the window.
 ##
 ## An editor here is a triple: which base it acts on, what it becomes, and the
 ## protospacer-relative positions where it acts. The positions are an arbitrary
 ## integer vector, not a range, because real windows are not contiguous (the
 ## existing bystander tiers are {10,16} and {3,9,11,12}).
 ##
-## THIS COVERS BASE EDITORS ONLY, and that is a real distinction rather than an
-## omission. For CBE and ABE the variant is an OUTPUT: you supply a guide and get
+## This covers base editors only, and that is a real distinction rather than an
+## omission. For CBE and ABE the variant is an output: you supply a guide and get
 ## however many editable bases happen to fall in the window, which is why one guide
 ## can yield zero, one, or a multi-base haplotype, and why 36% of the shipped
-## callset is multi-base. For prime editing and HDR the edit is an INPUT, specified
+## callset is multi-base. For prime editing and HDR the edit is an input, specified
 ## by the RT template or the donor, so there is nothing to derive and the
 ## one-guide-one-variant case needs a different entry point. The inverse question,
 ## "which guide and donor could install this variant", is find_crispr_engineerable().
@@ -26,7 +26,7 @@
 
 #' Describe a window-chemistry base editor.
 #'
-#' @param ref       base the deaminase acts on, read on the GUIDE strand.
+#' @param ref       base the deaminase acts on, read on the guide strand.
 #' @param alt       what it becomes.
 #' @param positions protospacer-relative positions where it acts. Any integer
 #'   vector; 1..20 sit on the protospacer, outside that is flanking sequence and
@@ -48,10 +48,10 @@ editor_spec <- function(ref, alt, positions, name = NA_character_) {
 #' "CBE" and "ABE" describe families whose windows differ between members, and
 #' the window is the argument that matters here.
 #'
-#' THE DEFAULT WINDOW IS BE3's. 4-8 is the canonical rAPOBEC1 window and is what
+#' The default window is BE3's. 4-8 is the canonical rAPOBEC1 window and is what
 #' every tier set and filter in this package was built against. ABE8e is widely
 #' reported to edit over a broader and differently centred window than BE3, and
-#' that has NOT been confirmed against these screens, so abe8e() inherits 4-8 as
+#' that has not been confirmed against these screens, so abe8e() inherits 4-8 as
 #' a placeholder rather than as a measurement. Set `positions` explicitly before
 #' trusting an ABE8e derivation.
 #'
@@ -84,7 +84,7 @@ guides_to_variants <- function(guides,
   stopifnot(inherits(editor, "editor_spec"), "gUID" %in% names(guides))
   gu <- unique(as.character(guides$gUID))
 
-  ## TARGETING GUIDES ONLY, and this guard is not paranoia. The design carries
+  ## Targeting guides only, and this guard is not paranoia. The design carries
   ## three gUID shapes:
   ##   chr_pos_seq_strand   482,717  targeting
   ##   NA                       993  rguides, non-targeting controls
@@ -175,7 +175,7 @@ guides_to_variants <- function(guides,
     n_edits = spans$n_edits, edited_positions = spans$edited_positions,
     editor = editor$name
   )
-  ## THE GENOME MUST AGREE WITH THE PROTOSPACER. Editability is decided from the
+  ## The genome must agree with the protospacer. Editability is decided from the
   ## protospacer string (substr(guide_seq, p, p)) but REF is read from the genome
   ## at the mapped coordinate. For a correctly recorded guide those are the same
   ## base. When they are not -- a mis-recorded protospacer, the wrong genome build,

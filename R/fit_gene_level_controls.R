@@ -6,7 +6,7 @@
 ## interacted with a variant-class column. Every column name is a parameter, so the same
 ## fit serves coding genes, noncoding loci and any other grouping.
 ##
-## It calls attach_tiered_burden_z() for the burden block; off-target flags are NOT added
+## It calls attach_tiered_burden_z() for the burden block; off-target flags are not added
 ## here, because this fit is used on groupings where the off-target cache may not cover
 ## every guide. A caller that wants them attaches them first and passes covariates.
 
@@ -59,9 +59,9 @@ fit_gene_level_with_controls <- function(d,
     stop("fixest is required for fit_gene_level_with_controls()")
 
   ## Covariate terms (activity + edit count + tiered burden). Skipped when
-  ## covariates = FALSE, e.g. the response is ALREADY covariate-adjusted
-  ## (an already-adjusted response); re-adding them would double-adjust, so the
-  ## gene effect is then just the gene fixed effect on the adjusted response.
+  ## covariates = FALSE, e.g. when the response is already covariate-adjusted.
+  ## Re-adding them would double-adjust, so the gene effect is then just the gene
+  ## fixed effect on the adjusted response.
   cov_terms <- character(0)
   if (covariates) {
     stopifnot(activity_col %in% names(d))
@@ -119,8 +119,8 @@ fit_gene_level_with_controls <- function(d,
   ## where sigma_hat² is the residual variance from the joint fit and
   ## w_g are the per-variant weights for gene g. This is the proper
   ## regression SE assuming the residual variance applies uniformly; it
-  ## is wider than the pure inverse-variance SE (which assumes per-variant
-  ## std.error IS the residual SD), so weakly-affected genes are not
+  ## is wider than the pure inverse-variance SE (which assumes the per-variant
+  ## std.error is itself the residual SD), so weakly-affected genes are not
   ## inflated to significance by tight per-variant std.errors.
   resid_v <- stats::residuals(fit)
   df_res <- fit$nobs - length(gene_ids) - length(fit$coefficients)

@@ -2,17 +2,17 @@
 ## Genome-wide near-cognate site count per guide: offtarget_load.qs (guide, n_near_le3).
 ##
 ## n_near_le3 = the number of sites in sacCer3, on either strand, within 3 mismatches of
-## the 20-nt spacer (no indels) and next to an NGG or NAG PAM, less ONE for the guide's
+## the 20-nt spacer (no indels) and next to an NGG or NAG PAM, less one for the guide's
 ## own target site. ms_final5 uses it as the ot_loose covariate (n_near_le3 > 0) and in
 ## the off-target confound analysis.
 ##
-## RECONSTRUCTED 2026-11-18. The shipped table (2025_jan/data/cache/offtarget_load.qs,
+## Reconstructed 2026-11-18. The shipped table (2025_jan/data/cache/offtarget_load.qs,
 ## 2026-07-07) has no surviving script. The matching and PAM logic below is
 ## 2025_jan/R/annotation_off_target.R::find_offtargets_vmatch_pam, unchanged, with
 ## max_mismatch = 3 as in 2025_jan/analysis/02_qc/off_target_analysis.R.
 ##
-## THE SUBTRACTION IS A FLAT ONE, NOT "DROP THE EXACT MATCHES", and that is the shipped
-## table's own convention: score_guide(remove_exact = TRUE) deletes the FIRST exact hit
+## The subtraction is a flat one, not "drop the exact matches", and that is the shipped
+## table's own convention: score_guide(remove_exact = TRUE) deletes the first exact hit
 ## per guide (`.I[1], by = query`), so a guide whose spacer occurs twice in the genome
 ## keeps the second copy as an off-target. Dropping every exact match instead gave 186
 ## guides (of 338,670) a count one too low -- each one a spacer with a perfect duplicate

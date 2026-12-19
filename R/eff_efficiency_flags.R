@@ -1,4 +1,4 @@
-# Guide Efficiency prediction logic
+# Guide-efficiency prediction: train, threshold, and flag every library guide.
 
 guide_efficiency_flags_path <- function(path = ye_cache("guide_efficiency_flags.csv")) {
   path
@@ -64,16 +64,16 @@ build_guide_efficiency_flags <- function(training_df,
   #    to mammalian-trained predictors (Rule Set 3 / Rule Set 1 / CRISPRater).
   #
   # Steps:
-  #   (a) Carve a sacred 10% HOLDOUT set from training_df. Never used for
+  #   (a) Carve a sacred 10% holdout set from training_df. Never used for
   #       any training or hyperparameter selection.
   #   (b) Run K-fold CV inside the remaining 90% — used only for stability
   #       selection (per-fold LR coefficient non-zero counts).
-  #   (c) Deployed model = fit_glmnet / fit_xgboost on the FULL 90%, with
+  #   (c) Deployed model = fit_glmnet / fit_xgboost on the full 90%, with
   #       hyperparameters auto-selected by the inner cv.glmnet / xgb.cv
-  #       on that 90%. Predictions on the 10% HOLDOUT are returned by
+  #       on that 90%. Predictions on the 10% holdout are returned by
   #       the same call → those are the AUROC / F1-threshold basis.
   #   (d) All 4 baseline predictors (RS3, RS1, CRISPRater, ESM) are
-  #       benchmarked on the SAME 10% holdout for like-for-like.
+  #       benchmarked on the same 10% holdout for like-for-like.
   set.seed(seed)
   holdout_size <- max(1L, round(0.1 * nrow(df)))
   holdout_idx  <- sample(nrow(df), holdout_size)
@@ -125,7 +125,8 @@ build_guide_efficiency_flags <- function(training_df,
                   as.numeric(lr_final$roc$auc),  lr_final$pr$auc.integral,
                   as.numeric(xgb_final$roc$auc), xgb_final$pr$auc.integral))
 
-  # $model / $fit  = DEPLOYED (90%-trained) — used for deployment + reported coefs/importance
+  # $model / $fit  = the deployed 90%-trained model — used for deployment and for the
+  #                   reported coefficients / importances
   # $fits / $models = 5 CV fold-models trained inside the 90% — stability selection only
   # $pred           = predictions on the 10% holdout
   # $roc / $pr      = AUROC / AUPRC on the 10% holdout (benchmark number)
@@ -138,7 +139,7 @@ build_guide_efficiency_flags <- function(training_df,
                   roc   = xgb_final$roc,   pr     = xgb_final$pr,
                   holdout_idx = holdout_idx)
 
-  # 4. Predict on ALL possible guides
+  # 4. Predict on every guide in the library
   all_guides <- prediction_df
   message("Predicting efficiency for library (", nrow(all_guides), " guides)...")
   if (!is.null(guide_folding)) {

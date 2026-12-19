@@ -68,7 +68,7 @@ load_cbe_full_export <- function(
   crispr_scores_path <- crispr_tool_scores_path()
 
   # Stale if base is newer OR if ML flags / PWM Δ cache are newer than the full join
-  ## PWM delta is a VARIANT annotation (a motif score difference between REF and
+  ## PWM delta is a variant annotation (a motif score difference between REF and
   ## ALT), so it is yeastannot's cache, not yeastedit's. It is read here only
   ## because the callset is where the join happens.
   pwm_cache_path <- yeastannot::ya_cache("pwm_delta_mnv.qs")
@@ -350,12 +350,12 @@ load_cbe_full_export <- function(
   if (all(c("noncoding_class", "nearest_tss_signed_dist") %in% names(export_tbl))) {
     export_tbl <- export_tbl %>%
       dplyr::mutate(
-        ## ONE PROMOTER CLASS, 0-250 bp. The 0-100 / 100-250 split this used to emit
-        ## is not part of the manuscript's vocabulary: every rate, test and figure
-        ## pooled the two back together, in five separate places. Emitting the pooled
-        ## class here removes that re-pooling rather than hiding it, and nothing is
-        ## lost -- nearest_tss_signed_dist is carried continuously beside this column,
-        ## so any finer cut can still be derived.
+        ## One promoter class, 0-250 bp. A 0-100 / 100-250 split is not part of the
+        ## manuscript's vocabulary: every rate, test and figure pooled the two back
+        ## together, in five separate places. Emitting the pooled class here removes
+        ## that re-pooling rather than hiding it, and nothing is lost --
+        ## nearest_tss_signed_dist is carried continuously beside this column, so any
+        ## finer cut can still be derived.
         noncoding_subset = dplyr::case_when(
           noncoding_class == "upstream" &
             !is.na(nearest_tss_signed_dist) &

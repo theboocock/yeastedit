@@ -1,7 +1,7 @@
 #' Flag the representative guide per focal edit (best-guide-per-variant).
 #'
 #' Marks a single representative guide for each focal edit (\code{gEdit}) by an
-#' EFFECT-INDEPENDENT lexicographic rule:
+#' effect-independent lexicographic rule:
 #' \enumerate{
 #'   \item fewest \code{bases.edited} (least bystander -> effect attributable
 #'         to the focal variant),
@@ -12,7 +12,7 @@
 #' None of the three criteria looks at the measured \code{estimate}, so the
 #' representative's estimate/FDR carries no winner's-curse bias.
 #'
-#' This is a SELECTION flag, not a FILTER: every variant keeps exactly one
+#' This is a selection flag, not a filter: every variant keeps exactly one
 #' representative and no variant is ever dropped. Variant-level reporting
 #' filters on \code{is_variant_rep}; gene-level and bystander analyses ignore
 #' it and use all guides. Rows with no \code{gEdit} (non-targeting / randomer

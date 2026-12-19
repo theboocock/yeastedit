@@ -4,11 +4,8 @@
 ## stack_fill() came from utils.R, which is otherwise screen-side; the other
 ## three and .LONG_TABLE_NAMES came from cache.R, of which only is_cache_stale()
 ## moved to yeastannot. All four are called from inside function bodies, so
-## load_all() reported both packages healthy and the first sign of trouble was a
-## "could not find function" partway into a build.
-##
-## Found by scanning for every symbol the new packages call that is defined only
-## in the source repo, rather than one crash at a time.
+## load_all() reports both packages healthy and the first sign that one is
+## missing is a "could not find function" partway into a build.
 
 stack_fill <- function(df1, df2, keep_extra = FALSE,
                        factor_mode = c("match_df1", "union")) {
@@ -144,8 +141,7 @@ save_annotation_screens <- function(cbe_result) {
 }
 
 
-## Called by save_annotation_screens() above. Missed on the first pass because
-## moving a function means moving its callees too, not just the one definition.
+## Called by save_annotation_screens() above.
 was_loaded_from_cache <- function(x) {
   if (is.null(x)) {
     return(FALSE)

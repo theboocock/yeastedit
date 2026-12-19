@@ -153,7 +153,7 @@ load_full_abe_export_table <- function(
 #' guide-level scorers (forecast_be, ospred) are passed in too — they
 #' simply won't match most ABE guides and stay NA, which is fine.
 #'
-#' Does NOT replicate the CBE-specific C-count / bystander_tier passes
+#' Does not replicate the CBE-specific C-count / bystander_tier passes
 #' from \code{load_cbe_full_export} — those are CBE biology.
 load_abe_full_export <- function(
   cache_path    = ye_cache("abe_full_export.qs"),
@@ -189,7 +189,7 @@ load_abe_full_export <- function(
   ## drops the ABE-only AA changes. Use a parallel "_abe" set of caches so each
   ## editor gets its own filtered view. Each cache is rebuilt from the raw
   ## source on first ABE run, then reused thereafter.
-  ## These are VARIANT annotation screens (esm2, provean, mutfunc, yeast_af,
+  ## These are variant annotation screens (esm2, provean, mutfunc, yeast_af,
   ## var_annot), so they belong in yeastannot's cache even though the ABE callset
   ## is what asks for them. Only the "_abe" suffix is yeastedit's contribution.
   abe_cache <- function(name) yeastannot::ya_cache(paste0(name, "_abe.qs"))

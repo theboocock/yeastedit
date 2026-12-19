@@ -1,14 +1,12 @@
 ## Editing-window base counting.
 ##
-## Moved here from yeastannot/R/ref_variant_utils.R on 2026-10-21. It counts C
-## bases, which is CBE chemistry: an ABE would want A, a prime editor would not
-## ask the question at all. It was the last editing-specific function left in the
-## annotation package, and with yeastedit in existence it has somewhere to live.
+## It counts C bases, which is CBE chemistry: an ABE would want A, a prime editor
+## would not ask the question at all. That is why it lives here rather than in the
+## annotation package.
 ##
-## The generalisation is obvious and deliberately not done yet, because the only
-## caller (callset_cbe_export_table.R) passes the CBE defaults and changing the
-## signature would move numbers:
-##   count_editable_bases(guide, base = "C", start_pos = 1, end_pos = 11)
+## Generalising it to take the base as an argument is obvious and deliberately not
+## done, because the only caller (callset_cbe_export_table.R) passes the CBE
+## defaults and changing the signature would move numbers.
 
 #' Count C bases in the editing window of each guide.
 #'
