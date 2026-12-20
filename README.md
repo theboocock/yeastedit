@@ -14,19 +14,17 @@ yeastannot is borrowed only for the reference and for variant-level features. Th
 boundary runs the other way too: **yeastannot knows nothing about base editors,
 yeastedit knows nothing about annotation sources.**
 
-## There are no `man/` pages
+## Documentation and exports
 
-21 of the 25 files in `R/` carry roxygen blocks, and those blocks *are* the function
-documentation — read them in the source. Roxygen has never been run here, so `?fn`
-and `help(package = "yeastedit")` give you nothing.
+`?fn` and `help(package = "yeastedit")` give you nothing: roxygen has never been run,
+so there is no `man/`. The blocks in the source are the documentation — 21 of the 25
+files in `R/` carry them, the exceptions being `design_twist_array.R`,
+`edit_legacy_helpers.R`, `eff_forecast_be.R` and `guide_off_target.R`.
 
-`NAMESPACE` is a hand-written stub (it says so) naming three exports, while the
-source carries 15 `@export` tags. That is deliberate and it matters in practice: the
-build loads the package with `devtools::load_all()`, which makes every internal name
-reachable, so a script that works in the build will not work against
-`R CMD INSTALL`ed yeastedit unless it uses `:::`. Four files carry no roxygen at all:
-`design_twist_array.R`, `edit_legacy_helpers.R`, `eff_forecast_be.R`,
-`guide_off_target.R`.
+`NAMESPACE` is a hand-written stub naming three exports against 15 `@export` tags in
+the source. The build uses `devtools::load_all()`, which makes every internal name
+reachable, so **a script that works in the build needs `:::` against an installed
+copy.**
 
 ## What the manuscript takes
 
@@ -45,8 +43,9 @@ site (`guidePAM12PMcount > 1`); `ot_loose` is at least one site within 3 mismatc
 next to an NGG/NAG PAM (`n_near_le3 > 0`, from the cached scan below).
 
 `attach_offtarget_flags()` takes the cache path as a required argument with no
-default, and errors when the file is absent. That is not fussiness — read the note
-above the function before you add a default.
+default and errors when the file is absent. Do not give it one: warning and setting
+`ot_loose = 0` instead drops a covariate from every adjusted fit and still returns a
+result that looks right.
 
 The fourth thing the manuscript uses is not a function call. The design arm,
 `base_editor_manifest/build/01_design_arm.R`, loads this package and yeastannot with
@@ -88,14 +87,12 @@ Resolution order, first hit wins: the `dir` argument, then
 `tools::R_user_dir("yeastedit", "cache")`.
 
 **It does not fall back to yeastannot's cache, and pointing both packages at one
-path is a silent failure, not an error.** yeastannot caches variant annotations
-(a reference feature intersected with a variant set — derived, disposable, per
-variant set). yeastedit caches CRISPR artifacts keyed by gUID:
-`bystander_consequences.qs`, `crispr_tool_scores.csv`, `guide_efficiency_flags.csv`
-— tied to a guide universe, not a variant set. When the two were collapsed onto one
-path, yeastedit went looking in yeastannot's directory, found nothing, returned
-`NULL`, and 23 columns left the callset while the build still reported success. The
-long note at the top of `R/edit_cache.R` is the full account.
+path fails silently rather than erroring.** yeastannot caches variant annotations,
+keyed to a variant set; yeastedit caches CRISPR artifacts keyed by gUID —
+`bystander_consequences.qs`, `crispr_tool_scores.csv`, `guide_efficiency_flags.csv` —
+keyed to a guide universe. Point them at one path and the lookup misses, returns
+`NULL`, and columns leave the callset while the build still reports success. The note
+at the top of `R/edit_cache.R` has the detail.
 
 ## What is in `R/`
 
@@ -133,14 +130,13 @@ Rscript tools/offtarget_load/01_scan.R --cbe-df build/out/cbe_df.qs \
 `crispr_tool_scores` runs RuleSet1, RuleSet3 and CRISPRater out of `crisprScore`
 (RuleSet3 through Python via basilisk, in 50,000-guide chunks because one process
 over the full set dies without writing). It refuses to write unless all three models
-scored: a table carrying two of the three joins as a silently all-NA column, which
-has happened. It writes to `ye_cache("crispr_tool_scores.csv")` unless `--out` says
+scored, since a table carrying two of the three joins as a silently all-NA column. It
+writes to `ye_cache("crispr_tool_scores.csv")` unless `--out` says
 otherwise.
 
 `offtarget_load` is the genome-wide near-cognate scan behind `ot_loose`; about 2–3
-hours on 16 cores, `--cbe-df` and `--out` both required. Its header explains why the
-count is "all PAM-valid hits minus one" rather than "drop the exact matches", which
-is not a detail you want to rediscover.
+hours on 16 cores, `--cbe-df` and `--out` both required. The count is "all PAM-valid
+hits minus one" rather than "drop the exact matches"; its header explains why.
 
 Neither script reads the screen: they are design-arm artifacts, so they re-run when
 the guide universe changes, not when you refit.
@@ -151,5 +147,5 @@ the guide universe changes, not when you refit.
 `../link_data.sh`, and both are gitignored — the package still carries relative
 default paths like `data/arrays/BE_array_101624.qs`, which is why the build pins its
 working directory. The only data in git is `inst/extdata/rguide_names.txt`, the 993
-non-targeting control names; nothing in `R/` reads it, it is there so the control set
-is version-controlled alongside the code that was written against it.
+non-targeting control names. Nothing in `R/` reads it; it version-controls the
+control set alongside the code written against it.
