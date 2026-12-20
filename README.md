@@ -147,5 +147,6 @@ the guide universe changes, not when you refit.
 `../link_data.sh`, and both are gitignored — the package still carries relative
 default paths like `data/arrays/BE_array_101624.qs`, which is why the build pins its
 working directory. The only data in git is `inst/extdata/rguide_names.txt`, the 993
-non-targeting control names. Nothing in `R/` reads it; it version-controls the
-control set alongside the code written against it.
+non-targeting control names. Nothing in `R/` reads it, but it is not inert:
+`screenfit`'s `make rguides` takes its candidate list from here, so the two
+checkouts need to sit side by side for that target to run.
