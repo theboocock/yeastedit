@@ -1,152 +1,191 @@
 # yeastedit
 
-Guide → installed variant, and the editing-mechanism covariates that come with it:
-how many editable cytosines a guide carries outside its window, and whether its
-spacer has a near-cognate site elsewhere in the genome. This is a library, not a
-stage. The chain that produces the paper is [`screenprep`](../screenprep) →
-[`screenfit`](../screenfit) → `ms_final5`; this package and
-[`yeastannot`](../yeastannot) sit alongside it, editing mechanism on one side and
-annotation on the other.
+`yeastedit` is an R package for predicting the variants a guide can introduce
+and calculating guide-level covariates for growth analyses. These covariates
+capture potential bystander edits outside the canonical editing window and
+potential off-target sites elsewhere in the genome.
 
-Nothing here knows where an annotation comes from. Every input is a CRISPR object —
-a protospacer, a strand, a position relative to the PAM, an editing window — and
-yeastannot is borrowed only for the reference and for variant-level features. The
-boundary runs the other way too: **yeastannot knows nothing about base editors,
-yeastedit knows nothing about annotation sources.**
+The manuscript pipeline runs `screenprep` → `screenfit` → `ms_final5`.
+Two R packages support the pipeline. `yeastedit` handles guide sequences,
+editing windows and predicted edits. `yeastannot` provides the reference
+genome and variant annotations.
 
-## Documentation and exports
+## Functions used in the manuscript
 
-`?fn` and `help(package = "yeastedit")` give you nothing: roxygen has never been run,
-so there is no `man/`. The blocks in the source are the documentation — 21 of the 25
-files in `R/` carry them, the exceptions being `design_twist_array.R`,
-`edit_legacy_helpers.R`, `eff_forecast_be.R` and `guide_off_target.R`.
+| Exported function | Output |
+| --- | --- |
+| `attach_tiered_burden_z()` | Three standardized counts of editable cytosines outside the canonical window |
+| `attach_offtarget_flags()` | Two binary indicators of potential off-target sites |
+| `fit_gene_level_with_controls()` | Gene-level growth effects estimated with a weighted fixed-effects model in `fixest` that includes both sets of covariates |
 
-`NAMESPACE` is a hand-written stub naming three exports against 15 `@export` tags in
-the source. The build uses `devtools::load_all()`, which makes every internal name
-reachable, so **a script that works in the build needs `:::` against an installed
-copy.**
+### Bystander edits
 
-## What the manuscript takes
+We grouped protospacer positions by the observed correlation between the
+presence of a cytosine at each position and the measured growth effect.
+For each guide, `attach_tiered_burden_z()` counts editable cytosines in each
+group and standardizes the counts across guides. Positions 4–8 form the
+canonical editing window and are excluded from all three counts.
 
-Three functions, reached as `yeastedit::`, and all three are in `NAMESPACE`:
+| Covariate | Protospacer positions |
+| --- | --- |
+| `burden_high_z` | 10 and 16 |
+| `burden_other_z` | 3, 9, 11 and 12 |
+| `burden_outer_z` | All other scanned positions outside the canonical window |
 
-| function | what it gives the fit |
-|---|---|
-| `attach_tiered_burden_z()` | `burden_high_z`, `burden_other_z`, `burden_outer_z` — out-of-window editable-C counts, tiered by editing sensitivity and standardised |
-| `attach_offtarget_flags()` | `ot_strict`, `ot_loose` — genome-wide off-target load, 0/1, deliberately *not* standardised so a coefficient reads directly |
-| `fit_gene_level_with_controls()` | a per-gene effect from a weighted `fixest` gene fixed-effect fit that carries the two above as covariates |
+### Off-target sites
 
-The tiers are empirical, from the per-position bystander correlations: `canonical`
-is the 4–8 window, `high` is {10, 16}, `other` is {3, 9, 11, 12}, `outer` is
-everything else that was scanned. `ot_strict` is a perfect seed+PAM match at a second
-site (`guidePAM12PMcount > 1`); `ot_loose` is at least one site within 3 mismatches
-next to an NGG/NAG PAM (`n_near_le3 > 0`, from the cached scan below).
+| Indicator | Set to 1 when |
+| --- | --- |
+| `ot_strict` | A second genomic site matches the seed and PAM exactly (`guidePAM12PMcount > 1`). |
+| `ot_loose` | At least one additional site has three or fewer mismatches and an adjacent NGG or NAG PAM (`n_near_le3 > 0`). |
 
-`attach_offtarget_flags()` takes the cache path as a required argument with no
-default and errors when the file is absent. Do not give it one: warning and setting
-`ot_loose = 0` instead drops a covariate from every adjusted fit and still returns a
-result that looks right.
+Both indicators retain their 0/1 coding so each coefficient estimates the
+adjusted difference between guides with and without the corresponding match.
 
-The fourth thing the manuscript uses is not a function call. The design arm,
-`base_editor_manifest/build/01_design_arm.R`, loads this package and yeastannot with
-`load_all()` and walks `load_array_manifest()` → `build_bystander_consequences()` →
-`load_cbe_full_export()` to produce `cbe_full_export.qs`: one row per designed guide,
-fully annotated, with no fitness attached. 483,785 rows by 247 columns, about 16
-minutes.
+`attach_offtarget_flags()` requires the path to the [off-target scan](#off-target-scan)
+and stops if the file is missing. Setting `ot_loose` to zero for every guide
+would silently remove it from the adjusted model.
 
-## Install
+## Installation
 
-```r
+Install `yeastannot` and the other required packages, then run the following
+command from the root of the `yeastedit` checkout.
+
+```sh
 R CMD INSTALL .
 ```
 
-`DESCRIPTION` has the declared dependencies: `data.table`, `dplyr`, `magrittr`,
-`qs2`, `readr` and `yeastannot` in `Imports`, and `Biostrings`, `fixest`,
-`GenomicRanges`, `glmnet`, `IRanges`, `S4Vectors` and `xgboost` in `Suggests`. That
-is not a complete list of what the code calls with `::`. `BSgenome`,
-`BSgenome.Scerevisiae.UCSC.sacCer3`, `VariantAnnotation`, `GenomeInfoDb`,
-`rtracklayer`, `tibble`, `tidyr`, `stringr`, `gtools`, `pROC` and `PRROC` all appear
-in `R/` and none of them is declared, so install the ones on the path your entry
-point reaches: the bystander simulation needs the BSgenome and VariantAnnotation
-group, the efficiency models need the ML group.
+| Dependency group | Packages |
+| --- | --- |
+| `Imports` | `data.table`, `dplyr`, `magrittr`, `qs2`, `readr`, `yeastannot` |
+| `Suggests` | `Biostrings`, `fixest`, `GenomicRanges`, `glmnet`, `IRanges`, `S4Vectors`, `xgboost` |
+| Used in `R/` but absent from `DESCRIPTION` | `BSgenome`, `BSgenome.Scerevisiae.UCSC.sacCer3`, `VariantAnnotation`, `GenomeInfoDb`, `rtracklayer`, `tibble`, `tidyr`, `stringr`, `gtools`, `pROC`, `PRROC` |
 
-`R/yeastedit-package.R` sets `.datatable.aware <- TRUE`, because the files that use
-data.table's `:=` inside a package function error on an installed build without it
-and work fine under `load_all()`. A problem introduced there only shows up after
-installation.
+Install additional dependencies for the functions you use. For example,
+gene-level fitting requires `fixest`, and bystander simulation requires
+the reference genome packages and `VariantAnnotation`.
 
-## The cache directory
+### Data paths
+
+Run `../link_data.sh` to create the gitignored `data/` and `results/` symlinks
+to the pipeline repository. Run scripts from the package root so relative
+paths such as `data/arrays/BE_array_101624.qs` resolve correctly.
+
+The only data file tracked in Git is `inst/extdata/rguide_names.txt`. It lists
+the 993 non-targeting controls. The `make rguides` target in `screenfit` reads
+this file directly, so keep the two checkouts side by side.
+
+### Cache configuration
+
+**Use separate cache directories for `yeastedit` and `yeastannot`.**
+`yeastedit` keys cached files by guide ID (`gUID`), whereas `yeastannot` keys
+annotations by variant set. Sharing a directory can cause a lookup to return
+`NULL` and leave columns out of the final table without stopping the build.
+See `R/edit_cache.R` for details.
+
+From a checkout loaded with `devtools::load_all()`, inspect the cache with
 
 ```r
-ye_cache_dir()                                   # resolved path
-ye_cache("bystander_consequences.qs")            # a file in it
+ye_cache_dir()
+ye_cache("bystander_consequences.qs")
 ```
 
-Resolution order, first hit wins: the `dir` argument, then
-`options(yeastedit.cache_dir=)`, then `$YEASTEDIT_CACHE_DIR`, then
-`tools::R_user_dir("yeastedit", "cache")`.
+The first available setting determines the cache directory.
 
-**It does not fall back to yeastannot's cache, and pointing both packages at one
-path fails silently rather than erroring.** yeastannot caches variant annotations,
-keyed to a variant set; yeastedit caches CRISPR artifacts keyed by gUID —
-`bystander_consequences.qs`, `crispr_tool_scores.csv`, `guide_efficiency_flags.csv` —
-keyed to a guide universe. Point them at one path and the lookup misses, returns
-`NULL`, and columns leave the callset while the build still reports success. The note
-at the top of `R/edit_cache.R` has the detail.
+1. The `dir` argument
+2. The R option `yeastedit.cache_dir`
+3. The environment variable `YEASTEDIT_CACHE_DIR`
+4. `tools::R_user_dir("yeastedit", "cache")`
 
-## What is in `R/`
+`yeastedit` never falls back to the `yeastannot` cache. Other cached files
+include `crispr_tool_scores.csv` and `guide_efficiency_flags.csv`.
 
-The file prefix says which layer a file belongs to.
+## Building the annotated guide table
 
-| prefix | what it does |
-|---|---|
-| `edit_` | the chemistry. `guides_to_variants()` (guide + `editor_spec` → the variant installed, plus the multi-base haplotype when several bases edit), `simulate_bystander_consequences()`, the cache locator |
-| `design_` | reads the physical array (`BE_array_101624.qs`) and the Twist order into guide tables: the CBE manifest, the ABE design reference, the annotation universe |
-| `callset_` | the big joins. `load_cbe_full_export()` assembles the annotated per-guide universe; `derive_cbe_tables_from_full()` cuts `cbe_df` / `rguide_df` / `randomer_guide_df` out of it; `mark_variant_representative()` picks one guide per focal edit |
-| `eff_` | guide-efficiency predictors: the trained LR/XGB flags, OSpred, FORECasT-BE |
-| `guide_` | guide-level scorers and features: crisprScore output, SCORE chromatin, off-target search |
-| `covar_`, `fit_` | the three exported functions above |
+The design script `base_editor_manifest/build/01_design_arm.R` loads both
+packages with `devtools::load_all()` and calls three functions in sequence.
 
-Two guards are worth knowing before you call anything in `edit_`. The design carries
-three shapes of `gUID` — 482,717 targeting (`chr_pos_seq_strand`), 993 rguides
-(`gUID` is `NA`), and 75 randomers (`rndmer_1016_SEQ_-`) — and a randomer splits on
-`_` into four parts exactly like a real gUID. `guides_to_variants()` and
-`build_bystander_consequences()` both refuse anything that is not a real coordinate
-rather than emitting variants on a chromosome called `rndmer`. And
-`guides_to_variants()` checks the genome against the protospacer at every edited
-position, because a mis-recorded guide or the wrong build yields a wrong-but-legal
-variant that no `REF != ALT` test catches.
+1. `load_array_manifest()` reads the guide design.
+2. `build_bystander_consequences()` predicts the consequences of potential bystander edits.
+3. `load_cbe_full_export()` combines the design and annotations into `cbe_full_export.qs`.
 
-## `tools/`
+The manuscript build took about 16 minutes and produced 483,785 rows and
+247 columns. Each row represents one design entry. The table contains no
+fitness measurements.
 
-Two scripts, for the features that come from code outside this package.
+| Entry type | Rows | `gUID` format |
+| --- | ---: | --- |
+| Targeting guide | 482,717 | `chr_pos_seq_strand` |
+| Non-targeting control (rguide) | 993 | `NA` |
+| Randomer | 75 | `rndmer_1016_SEQ_-` |
+
+Randomers have the same number of underscore-separated fields as targeting
+guides. Both `guides_to_variants()` and `build_bystander_consequences()`
+require valid genomic coordinates to prevent randomers from being treated
+as genomic targets.
+
+`guides_to_variants()` also checks the protospacer against the reference
+genome at every edited position. This catches guide sequence errors and
+genome build mismatches that can pass a simple `REF != ALT` check.
+
+## Computing guide features
+
+Both scripts in `tools/` use the guide design alone. Rerun them when the
+guide set changes. Refitting the same screen does not require a new scan.
+
+### Guide scores
 
 ```sh
-Rscript tools/crispr_tool_scores/01_build_scores.R [--n 300] [--out PATH]
-Rscript tools/offtarget_load/01_scan.R --cbe-df build/out/cbe_df.qs \
-        --out offtarget_load.qs [--cores 16]
+Rscript tools/crispr_tool_scores/01_build_scores.R
 ```
 
-`crispr_tool_scores` runs RuleSet1, RuleSet3 and CRISPRater out of `crisprScore`
-(RuleSet3 through Python via basilisk, in 50,000-guide chunks because one process
-over the full set dies without writing). It refuses to write unless all three models
-scored, since a table carrying two of the three joins as a silently all-NA column. It
-writes to `ye_cache("crispr_tool_scores.csv")` unless `--out` says
-otherwise.
+The script runs RuleSet1, RuleSet3 and CRISPRater through `crisprScore`.
+Use `--n 300` for a smaller run or `--out PATH` to override the default
+output, `ye_cache("crispr_tool_scores.csv")`.
 
-`offtarget_load` is the genome-wide near-cognate scan behind `ot_loose`; about 2–3
-hours on 16 cores, `--cbe-df` and `--out` both required. The count is "all PAM-valid
-hits minus one" rather than "drop the exact matches"; its header explains why.
+RuleSet3 runs in Python through `basilisk` in batches of 50,000 guides to
+avoid failures on the full design. The script writes output only when all
+three models return scores, preventing an entirely missing score column
+after the join.
 
-Neither script reads the screen: they are design-arm artifacts, so they re-run when
-the guide universe changes, not when you refit.
+### Off-target scan
 
-## Data
+```sh
+Rscript tools/offtarget_load/01_scan.R \
+  --cbe-df build/out/cbe_df.qs \
+  --out offtarget_load.qs \
+  --cores 16
+```
 
-`data/` and `results/` are symlinks into the pipeline repo, made by
-`../link_data.sh`, and both are gitignored — the package still carries relative
-default paths like `data/arrays/BE_array_101624.qs`, which is why the build pins its
-working directory. The only data in git is `inst/extdata/rguide_names.txt`, the 993
-non-targeting control names. Nothing in `R/` reads it, but it is not inert:
-`screenfit`'s `make rguides` takes its candidate list from here, so the two
-checkouts need to sit side by side for that target to run.
+Both `--cbe-df` and `--out` are required. The scan takes about 2–3 hours
+on 16 cores. It counts all PAM-compatible hits within the mismatch threshold
+and subtracts one for the intended target. This retains additional exact
+matches elsewhere in the genome. Pass the output path to
+`attach_offtarget_flags()` to calculate `ot_loose`.
+
+## Source code and documentation
+
+| Files in `R/` | Responsibilities |
+| --- | --- |
+| `edit_*` | Predict edits and multi-base haplotypes from guides and an `editor_spec`, simulate bystander consequences with `simulate_bystander_consequences()` and locate cached files. |
+| `design_*` | Read `BE_array_101624.qs` and the Twist order to build the CBE manifest, ABE design reference and set of guides for annotation. |
+| `callset_*` | Assemble the annotated table, derive `cbe_df`, `rguide_df` and `randomer_guide_df` with `derive_cbe_tables_from_full()`, and select one guide per focal edit with `mark_variant_representative()`. |
+| `eff_*` | Predict guide efficiency using logistic regression, XGBoost, OSpred and FORECasT-BE. |
+| `guide_*` | Process `crisprScore` output, SCORE chromatin features and off-target matches. |
+| `covar_*`, `fit_*` | Calculate guide covariates and fit the gene-level model. |
+
+The installed package exports only the three functions listed above.
+The hand-written `NAMESPACE` differs from the 15 `@export` tags in the
+source. The manuscript build uses `devtools::load_all()`, which also makes
+internal functions available. For example, use `yeastedit:::ye_cache_dir()`
+to inspect the cache from an installed copy.
+
+The package has no generated help pages. See the roxygen comments in
+`R/` for function documentation. Four of the 25 files lack these comments,
+namely `design_twist_array.R`, `edit_legacy_helpers.R`, `eff_forecast_be.R`
+and `guide_off_target.R`.
+
+When changing functions that use `data.table`'s `:=`, test the installed
+package as well as the checkout. These functions rely on
+`.datatable.aware <- TRUE` in `R/yeastedit-package.R`. Removing that setting
+can break the installed package even when tests under `load_all()` pass.
