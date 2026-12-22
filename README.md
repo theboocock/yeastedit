@@ -5,10 +5,12 @@ and calculating guide-level covariates for growth analyses. These covariates
 capture potential bystander edits outside the canonical editing window and
 potential off-target sites elsewhere in the genome.
 
-The manuscript pipeline runs `screenprep` → `screenfit` → `ms_final5`.
-Two R packages support the pipeline. `yeastedit` handles guide sequences,
-editing windows and predicted edits. `yeastannot` provides the reference
-genome and variant annotations.
+Start with the three functions below if you are working with manuscript
+results. To trace how a designed guide was assigned a variant, go to
+[Building the annotated guide table](#building-the-annotated-guide-table).
+[yeastannot](https://github.com/theboocock/yeastannot) supplies the reference
+and variant annotations. [screenfit](https://github.com/theboocock/screenfit)
+supplies the experimental estimates joined to that table.
 
 ## Functions used in the manuscript
 
@@ -48,7 +50,14 @@ would silently remove it from the adjusted model.
 
 ## Installation
 
-Install `yeastannot` and the other required packages, then run the following
+For use from R, install the two project packages in dependency order.
+
+```r
+remotes::install_github("theboocock/yeastannot")
+remotes::install_github("theboocock/yeastedit")
+```
+
+For a local installation, install the dependencies below, then run the following
 command from the root of the `yeastedit` checkout.
 
 ```sh
@@ -152,7 +161,7 @@ after the join.
 
 ```sh
 Rscript tools/offtarget_load/01_scan.R \
-  --cbe-df build/out/cbe_df.qs \
+  --cbe-df ../base_editor_manifest/build/out/cbe_df.qs \
   --out offtarget_load.qs \
   --cores 16
 ```
